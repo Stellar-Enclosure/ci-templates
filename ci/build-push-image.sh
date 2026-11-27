@@ -22,9 +22,12 @@ mkdir -p "$DOCKER_CONFIG" "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME/buildkit" "$XDG_D
 cleanup() {
   status=$?
   trap - EXIT
-  # Auth is removed explicitly. The runner Pod reclaims RootlessKit's nested UID state.
-  rm -f -- "$DOCKER_CONFIG/config.json" || status=1
-  rmdir "$DOCKER_CONFIG" 2>/dev/null || status=1
+  # BuildKit creates token seed files alongside config.json in this private directory.
+  # The runner Pod reclaims RootlessKit state outside of the Docker config.
+  if ! rm -rf -- "$DOCKER_CONFIG"; then
+    printf '%s\n' 'Could not remove the temporary Docker config' >&2
+    status=1
+  fi
   exit "$status"
 }
 trap cleanup EXIT
