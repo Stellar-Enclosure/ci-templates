@@ -16,6 +16,7 @@ stellar-ci-files:
     - |
       set -eu
       test -r "$INTERNAL_CA_CRT"
+      test "$CI_API_V4_URL" = https://gitlab.svc.internal.egon.top/api/v4
       mkdir .stellar-ci
       ref="${STELLAR_CI_TEMPLATE_REF:-main}"
       printf '%s\n' "$ref" | grep -Eq '^([0-9a-f]{40}|main|dev)$'

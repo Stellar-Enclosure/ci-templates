@@ -50,7 +50,7 @@ esac
 dockerfile=${STELLAR_DOCKERFILE:-Dockerfile}
 # Keep this Dockerfile to a single locked FROM, artifact COPY and image metadata.
 awk -v base="$base" '
-  /^[[:space:]]*#[[:space:]]*(syntax|escape)[[:space:]]*=/ { exit 1 }
+  tolower($0) ~ /^[[:space:]]*#[[:space:]]*(syntax|escape)[[:space:]]*=/ { exit 1 }
   /^[[:space:]]*($|#)/ { next }
   /\\[[:space:]]*$/ { exit 1 }
   {

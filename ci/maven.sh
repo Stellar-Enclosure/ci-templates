@@ -41,7 +41,12 @@ case "$mode" in
       -Dmaven.deploy.skip=false -DdeployAtEnd=true \
       "-DaltReleaseDeploymentRepository=nexus-releases::$base/maven-releases/" \
       "-DaltSnapshotDeploymentRepository=nexus-snapshots::$base/maven-snapshots/" \
-      clean deploy
+      clean deploy | tee "$work/deploy.log"
+    if grep -q 'Skipping artifact deployment' "$work/deploy.log"; then
+      printf '%s\n' 'Maven skipped deployment for a selected module' >&2
+      exit 1
+    fi
+    grep -Eq 'Using alternate deployment repository nexus-(releases|snapshots)::' "$work/deploy.log"
     ;;
   *) exit 2 ;;
 esac
