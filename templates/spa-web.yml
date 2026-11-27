@@ -1,0 +1,18 @@
+include:
+  - local: /templates/common.yml
+
+verify-build:
+  extends: .stellar-node
+  stage: verify-build
+  needs: [stellar-ci-files]
+  script:
+    - sh .stellar-ci/npm.sh spa
+  artifacts:
+    expire_in: 1 day
+    paths: [dist/]
+
+build-image:
+  extends: .stellar-buildkit
+  needs: [stellar-ci-files, verify-build]
+  script:
+    - sh .stellar-ci/build-push-image.sh spa

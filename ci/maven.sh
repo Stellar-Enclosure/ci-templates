@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd "$CI_PROJECT_DIR"
+: "${CNPL_NEXUS_USERNAME:?}" "${CNPL_NEXUS_PASSWORD:?}" "${INTERNAL_CA_CRT:?}"
+test -r "$INTERNAL_CA_CRT"
+
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+keytool -importcert -noprompt -alias cnpl-root -file "$INTERNAL_CA_CRT" \
+  -keystore "$work/cnpl.p12" -storetype PKCS12 -storepass changeit >/dev/null
+export MAVEN_OPTS="-Djavax.net.ssl.trustStore=$work/cnpl.p12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=changeit"
+
+mode=$1
+args=(-B --no-transfer-progress --settings "$CI_PROJECT_DIR/.stellar-ci/nexus-maven.xml"
+      "-Dmaven.repo.local=$work/repository" -f "${STELLAR_MAVEN_POM:-pom.xml}")
+if [[ -n "${STELLAR_MAVEN_MODULES:-}" ]]; then
+  args+=(-pl "$STELLAR_MAVEN_MODULES")
+  [[ "$mode" != java ]] || args+=(-am)
+fi
+if [[ "${STELLAR_MAVEN_NON_RECURSIVE:-false}" == true ]]; then
+  [[ -z "${STELLAR_MAVEN_MODULES:-}" ]]
+  args+=(-N)
+fi
+if [[ "${STELLAR_MAVEN_SKIP_TESTS:-false}" == true ]]; then
+  args+=(-DskipTests)
+fi
+
+case "$mode" in
+  java)
+    : "${STELLAR_JAR_PATH:?Set an exact path to the executable JAR, relative to the checkout}"
+    mvn "${args[@]}" clean package
+    test -s "$STELLAR_JAR_PATH"
+    mkdir -p .stellar-build
+    cp -- "$STELLAR_JAR_PATH" .stellar-build/app.jar
+    ;;
+  library)
+    : "${NEXUS_PUBLISHER_USER:?}" "${NEXUS_PUBLISHER_PASSWORD:?}"
+    base=https://nexus.svc.internal.egon.top/repository
+    mvn "${args[@]}" -Pnexus-internal -Dgpg.skip=true -DskipPublishing=true \
+      -Dmaven.deploy.skip=false -DdeployAtEnd=true \
+      "-DaltReleaseDeploymentRepository=nexus-releases::$base/maven-releases/" \
+      "-DaltSnapshotDeploymentRepository=nexus-snapshots::$base/maven-snapshots/" \
+      clean deploy
+    ;;
+  *) exit 2 ;;
+esac

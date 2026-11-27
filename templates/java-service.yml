@@ -1,0 +1,18 @@
+include:
+  - local: /templates/common.yml
+
+verify-build:
+  extends: .stellar-maven
+  stage: verify-build
+  needs: [stellar-ci-files]
+  script:
+    - bash .stellar-ci/maven.sh java
+  artifacts:
+    expire_in: 1 day
+    paths: [.stellar-build/app.jar]
+
+build-image:
+  extends: .stellar-buildkit
+  needs: [stellar-ci-files, verify-build]
+  script:
+    - sh .stellar-ci/build-push-image.sh java

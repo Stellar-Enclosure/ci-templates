@@ -1,0 +1,47 @@
+stages: [.pre, verify-build, build-image, publish]
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == "true" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev")'
+    - when: never
+
+.stellar-protected:
+  tags: [stage11-release]
+
+stellar-ci-files:
+  extends: .stellar-protected
+  stage: .pre
+  image: harbor.k8s.internal.egon.top/stage11-platform/ci-tools@sha256:fe48643204cfa318f29407562bc6aeea5b33342cb611c46b60d9f64b1955b3b4
+  script:
+    - |
+      set -eu
+      test -r "$INTERNAL_CA_CRT"
+      mkdir .stellar-ci
+      ref="${STELLAR_CI_TEMPLATE_REF:-main}"
+      printf '%s\n' "$ref" | grep -Eq '^([0-9a-f]{40}|main|dev)$'
+      for name in buildkit-source-policy.json build-push-image.sh nexus-maven.xml maven.sh npm.sh; do
+        printf 'header = "JOB-TOKEN: %s"\n' "$CI_JOB_TOKEN" |
+          curl --config - --proto '=https' --cacert "$INTERNAL_CA_CRT" \
+            --fail --silent --show-error --get --data-urlencode "ref=$ref" \
+            "$CI_API_V4_URL/projects/stellar-enclosure%2Fci-templates/repository/files/ci%2F$name/raw" \
+            --output ".stellar-ci/$name"
+      done
+  artifacts:
+    expire_in: 1 day
+    paths: [.stellar-ci/]
+
+.stellar-maven:
+  extends: .stellar-protected
+  image: harbor.k8s.internal.egon.top/stage11-platform/maven@sha256:f7a001464b6701e5f9f3ec790d80ee7ed9fb19cefe7f71fd9b4180d711ce9f94
+
+.stellar-node:
+  extends: .stellar-protected
+  image: harbor.k8s.internal.egon.top/stage11-platform/node@sha256:acaf2d5ed8d725de4e228d0006c1f72a79df17bd332a2d83d9ba173e703be04d
+
+.stellar-buildkit:
+  extends: .stellar-protected
+  image: harbor.k8s.internal.egon.top/stage11-platform/buildkit@sha256:ef70e34495a1730a7c8e20e98fedd9fab328efd6ecfb37365ac464aa0627eb58
+  stage: build-image
+  artifacts:
+    expire_in: 7 days
+    paths: [image-metadata.json, image-reference.txt]

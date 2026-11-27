@@ -1,0 +1,10 @@
+include:
+  - local: /templates/common.yml
+
+publish-npm:
+  extends: .stellar-node
+  stage: publish
+  needs: [stellar-ci-files]
+  resource_group: nexus-npm
+  script:
+    - sh .stellar-ci/npm.sh library

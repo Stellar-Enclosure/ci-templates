@@ -1,0 +1,10 @@
+include:
+  - local: /templates/common.yml
+
+publish-maven:
+  extends: .stellar-maven
+  stage: publish
+  needs: [stellar-ci-files]
+  resource_group: nexus-maven
+  script:
+    - bash .stellar-ci/maven.sh library

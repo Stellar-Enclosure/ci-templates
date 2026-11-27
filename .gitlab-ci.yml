@@ -1,0 +1,19 @@
+include:
+  - local: /templates/common.yml
+
+runner-check:
+  extends: .stellar-maven
+  stage: verify-build
+  needs: [stellar-ci-files]
+  script:
+    - |
+      set -eu
+      test "$CI_COMMIT_REF_PROTECTED" = true
+      test "$(id -u)" -eq 1000
+      test ! -e /var/run/secrets/kubernetes.io/serviceaccount/token
+      test -r "$INTERNAL_CA_CRT"
+      test -s .stellar-ci/buildkit-source-policy.json
+      test -n "$CNPL_NEXUS_PASSWORD" && test -n "$NEXUS_PUBLISHER_PASSWORD"
+      test -n "$HARBOR_USER" && test -n "$HARBOR_PASSWORD" && test -n "$GITOPS_PUSH_TOKEN"
+      mvn -version
+      printf '%s\n' 'stellar: protected runner, private template artifacts and protected variables verified'
