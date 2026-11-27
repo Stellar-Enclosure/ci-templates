@@ -11,4 +11,6 @@ Include one template from this private project in each consumer pipeline. Pin th
 
 The service and SPA templates accept `STELLAR_DOCKERFILE` (default `Dockerfile`). The BuildKit context contains only `app.jar` for Java or `dist/` and `nginx/default.conf` for SPA. The single `FROM` must use the Stage 11 Temurin or Nginx digest declared in `ci/build-push-image.sh`. Build steps accept artifact `COPY` and image metadata directives. Use single-line instructions. The image job emits the registry digest in `image-metadata.json` and the full immutable reference in `image-reference.txt`.
 
+Set `STELLAR_GENERATE_WORKER_PROBE=true` for a Java image that uses `WorkerProcessProbe`. The Maven job generates an executable `probe` alongside the JAR, and the image job adds it to the build context for `COPY --chown=10001:10001 probe /opt/stellar/probe`.
+
 Jobs run on protected `main` and `dev` with the `stage11-release` Runner. Library templates publish selected versions to Nexus through their protected pipeline, so include them in repositories intended for automatic publication. Projects must prepare any package-specific permission fixtures in their own CI before invoking the SDK publication job. Existing Release and npm versions are immutable.

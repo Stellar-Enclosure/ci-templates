@@ -33,6 +33,12 @@ case "$mode" in
     test -s "$STELLAR_JAR_PATH"
     mkdir -p .stellar-build
     cp -- "$STELLAR_JAR_PATH" .stellar-build/app.jar
+    if [[ "${STELLAR_GENERATE_WORKER_PROBE:-false}" == true ]]; then
+      java -Dloader.main=top.egon.cola.component.common.id.probe.WorkerProcessProbe \
+        -cp .stellar-build/app.jar org.springframework.boot.loader.launch.PropertiesLauncher write-script > .stellar-build/probe
+      test -s .stellar-build/probe
+      chmod 0555 .stellar-build/probe
+    fi
     ;;
   library)
     : "${NEXUS_PUBLISHER_USER:?}" "${NEXUS_PUBLISHER_PASSWORD:?}"

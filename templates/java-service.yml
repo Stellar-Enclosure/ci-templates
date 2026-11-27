@@ -9,7 +9,7 @@ verify-build:
     - bash .stellar-ci/maven.sh java
   artifacts:
     expire_in: 1 day
-    paths: [.stellar-build/app.jar]
+    paths: [.stellar-build/]
 
 build-image:
   extends: .stellar-buildkit

@@ -36,6 +36,11 @@ case "$1" in
     base="$HARBOR_REGISTRY/stage11-platform/temurin-jre@sha256:334f294a3edd3fc7c2a7b12ed0f4b3f43c2e9bd39de2867996b4ae6a652721bf"
     test -s .stellar-build/app.jar
     cp .stellar-build/app.jar "$work/context/app.jar"
+    if [ "${STELLAR_GENERATE_WORKER_PROBE:-false}" = true ]; then
+      test -s .stellar-build/probe
+      cp .stellar-build/probe "$work/context/probe"
+      chmod 0555 "$work/context/probe"
+    fi
     ;;
   spa)
     base="$HARBOR_REGISTRY/stage11-platform/nginx-unprivileged@sha256:1e31c2253d7f0ff6f02ebc801a2c9d9b7dc5ecb8046816d59e25dc822e9cf0f7"
