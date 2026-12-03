@@ -71,6 +71,20 @@ awk -v base="$base" '
   END { if (from!=1 || !copy) exit 1 }
 ' "$dockerfile"
 cp "$dockerfile" "$work/context/Dockerfile"
+if [ "$1" = java ] && [ "${STELLAR_BACKEND_SEAL:-false}" = true ]; then
+    printf '%s\n' "$CI_COMMIT_SHA" | grep -Eq '^[a-f0-9]{40}$'
+    build_id=${STELLAR_PERMISSION_BUILD_ID:-gitlab-$CI_PIPELINE_ID}
+    printf '%s\n' "$build_id" | grep -Eq '^[A-Za-z0-9._-]{1,100}$'
+    test -s .stellar-build/artifact-evidence.json
+    test -s .stellar-build/manifest-v1.json
+    jar_digest=$(sha256sum .stellar-build/app.jar | cut -d ' ' -f 1)
+    manifest_digest=$(sha256sum .stellar-build/manifest-v1.json | cut -d ' ' -f 1)
+    for value in "$CI_COMMIT_SHA" "$build_id" "$jar_digest" "$manifest_digest"; do
+        grep -Fq "\"$value\"" .stellar-build/artifact-evidence.json
+    done
+    printf '\nLABEL org.opencontainers.image.revision="%s" top.egon.stellar.build-id="%s" top.egon.stellar.jar.sha256="%s" top.egon.stellar.permission-manifest.sha256="%s"\n' \
+        "$CI_COMMIT_SHA" "$build_id" "$jar_digest" "$manifest_digest" >> "$work/context/Dockerfile"
+fi
 
 auth=$(printf '%s:%s' "$HARBOR_USER" "$HARBOR_PASSWORD" | base64 | tr -d '\n')
 printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$HARBOR_REGISTRY" "$auth" > "$DOCKER_CONFIG/config.json"

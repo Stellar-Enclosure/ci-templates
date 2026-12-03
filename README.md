@@ -13,4 +13,6 @@ The service and SPA templates accept `STELLAR_DOCKERFILE` (default `Dockerfile`)
 
 Set `STELLAR_GENERATE_WORKER_PROBE=true` for a Java image that uses `WorkerProcessProbe`. The Maven job generates an executable `probe` alongside the JAR, and the image job adds it to the build context for `COPY --chown=10001:10001 probe /opt/stellar/probe`.
 
+Set `STELLAR_BACKEND_SEAL=true` on a protected pipeline to seal an Admin from Nexus-resolved dependencies. The selected Admin runs `permission-producer` through Maven `verify` and retains the FULL manifest and receipt alongside the executable JAR. The image includes the commit, build identity, JAR digest, and manifest digest labels. `STELLAR_PERMISSION_BUILD_ID` defaults to `gitlab-$CI_PIPELINE_ID`. Set `STELLAR_PERMISSION_STARTER_PATH` for Tianshu when the producer aggregates the prepublished Starter's permission input with the same commit and build identity.
+
 Jobs run on protected `main` and `dev` with the `stage11-release` Runner. Library templates publish selected versions to Nexus through their protected pipeline, so include them in repositories intended for automatic publication. Projects must prepare any package-specific permission fixtures in their own CI before invoking the SDK publication job. Existing Release and npm versions are immutable.
