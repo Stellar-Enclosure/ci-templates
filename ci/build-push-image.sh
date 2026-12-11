@@ -6,7 +6,7 @@ cd "$CI_PROJECT_DIR"
 : "${HARBOR_REGISTRY:?}" "${HARBOR_PROJECT:?}" "${HARBOR_USER:?}" "${HARBOR_PASSWORD:?}"
 : "${INTERNAL_CA_CRT:?}" "${STELLAR_IMAGE:?}"
 test "$HARBOR_REGISTRY" = harbor.k8s.internal.egon.top
-test "$HARBOR_PROJECT" = stellar-enclosure
+printf '%s\n' "$HARBOR_PROJECT" | grep -Eq '^stellar-(ziwei|tianshi|taiwei|shared|enclosure)$'
 test "$CI_COMMIT_REF_PROTECTED" = true
 test "$(id -u)" -eq 1000
 test ! -e /var/run/secrets/kubernetes.io/serviceaccount/token

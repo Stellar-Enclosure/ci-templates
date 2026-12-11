@@ -24,7 +24,7 @@ stellar-ci-files:
         printf 'header = "JOB-TOKEN: %s"\n' "$CI_JOB_TOKEN" |
           curl --config - --proto '=https' --cacert "$INTERNAL_CA_CRT" \
             --fail --silent --show-error --get --data-urlencode "ref=$ref" \
-            "$CI_API_V4_URL/projects/stellar-enclosure%2Fci-templates/repository/files/ci%2F$name/raw" \
+            "$CI_API_V4_URL/projects/stellar-enclosure%2Ffoundation%2Fci-templates/repository/files/ci%2F$name/raw" \
             --output ".stellar-ci/$name"
       done
   artifacts:
